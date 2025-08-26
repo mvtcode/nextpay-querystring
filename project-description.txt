@@ -1,0 +1,113 @@
+Đây là project thư viện QueryString của NextPay.
+Có tính năng:
+- Sử dụng QueryString là chuỗi và convert sang condition select của MongoDb và MySql có kiểm soát và tránh sql-injection.
+
+* Quy tắc viết *
+{<tên-field>} <operator> <value>
+- operator: gồm có ==, #, >, >=, <, =<, IN, NIN, BETWEEN,... (cần kiểm tra lại code để xem)
+- value: quy tắc: với string thì bọc bên bên ngoài '''<value>''', số giữ nguyên, boolean giữ nguyên, datetime bọc bên ngoài #<value>#
+
+ví dụ sử dụng:
+- "{title} == '''MACQ'''" thì sẽ ra:
++ Mongodb: {title: "MACQ"}
++ MySql: title: 'MACQ'
+
+- "{title} == '''MACQ''' AND {id} == 1 AND {status} IN ['''OPEN''', '''ON-HOLD'''] AND {isPrivate} == true" AND {dueDate} == #2025-08-25#
++ MongoDb: {title: "MACQ", id: 1, status: {$in: ["OPEN", "ON-HOLD"]}, isPrivate: true, dueDate: new Date('2025-08-25')}
++ MySql: title = 'MACQ' AND id = 1 AND status IN ('OPEN', 'ON-HOLD') AND isPrivate = true AND DATE_FORMAT(dueDate, '%Y-%m-%d') = '2025-08-25'
+
+Công việc chúng ta có các việc cần làm:
+- Setup project để đẩy lên npm
+- refactor code cho dễ maintain
+- Viết tài liệu hướng dẫn sử dụng cho backend 
+- Viết hướng dẫn cho frontend để gửi chuỗi QueryString
+
+ví dụ sử dụng cho backend:
+
+```typescript
+// tham khảo file questions.service.ts trong project orix-bffweb
+
+import { toMongoCriteria } from '../../libs/querystring';
+import { FieldDescription } from '../../libs/querystring/models/fieldDescription';
+import DataType from '../../libs/querystring/models/literalDataTypes';
+
+async search(
+    queryString: string,
+    fields: { [key: string]: 1 | 0 } = {},
+    sort: { sortField: string; sortType: 1 | -1 },
+    limit: number = 10,
+    page: number = 1,
+  ): Promise<{ list: QuestionDocument[]; total: number }> {
+    // khai báo các fields
+    const fdList: FieldDescription[] = [
+      {
+        field: '_id', // field để gọi ví dụ {_id}
+        required: true, // chưa sử dụng đến, cứ để mặc định
+        dataType: DataType.STRING, // kiểu dữ liệu của field
+        maxOccurrence: 5, // số lần xuất hiện nhiều nhất
+        mapTo: '_id', // map với db là field nào?
+      },
+      {
+        field: 'productId',
+        required: true,
+        dataType: DataType.STRING,
+        maxOccurrence: 5,
+        mapTo: 'productId',
+      },
+      {
+        field: 'question',
+        required: true,
+        dataType: DataType.STRING,
+        maxOccurrence: 5,
+        mapTo: 'question',
+      },
+      {
+        field: 'type',
+        required: true,
+        dataType: DataType.STRING,
+        maxOccurrence: 5,
+        mapTo: 'type',
+      },
+      {
+        field: 'status',
+        required: true,
+        dataType: DataType.STRING,
+        maxOccurrence: 5,
+        mapTo: 'status',
+      },
+      {
+        field: 'createdAt',
+        required: true,
+        dataType: DataType.DATE,
+        maxOccurrence: 5,
+        mapTo: 'createdAt',
+      },
+      {
+        field: 'updatedAt',
+        required: true,
+        dataType: DataType.DATE,
+        maxOccurrence: 5,
+        mapTo: 'updatedAt',
+      },
+    ];
+    const qr: string = toMongoCriteria(queryString, fdList); // convert queryString sang condition Mongodb vẫn ở dạng chuỗi
+    const where: { [key: string]: any } =
+      (JSON.parse(qr) as { [key: string]: any }) || {}; // chuyển dạng chuỗi sang object ta được where là object
+
+    const query = this.questionModel.find(where);
+
+    if (Object.keys(fields).length > 0) {
+      query.select(fields);
+    }
+
+    query.sort({ [sort.sortField]: sort.sortType });
+    query.skip((page - 1) * limit);
+    query.limit(limit);
+    const list = await query.lean();
+    const total = await this.questionModel.countDocuments(where);
+    return {
+      list,
+      total,
+    };
+  }
+```
