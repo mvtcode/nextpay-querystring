@@ -37,6 +37,12 @@ const operatorRules: MappingRule[] = [
   { lexeme: 'like%', type: TokenType.PREFIX_LIKE },
   { lexeme: 'like', type: TokenType.MIDDLE_LIKE },
   { lexeme: '%like', type: TokenType.SUFFIX_LIKE },
+  { lexeme: 'nlike', type: TokenType.NLIKE },
+  { lexeme: 'nlike%', type: TokenType.NLIKE_PREFIX },
+  { lexeme: '%nlike', type: TokenType.NLIKE_SUFFIX },
+  { lexeme: 'nbetween', type: TokenType.NBETWEEN },
+  { lexeme: 'is_null', type: TokenType.IS_NULL },
+  { lexeme: 'is_not_null', type: TokenType.IS_NOT_NULL },
 ];
 
 const booleanRules: MappingRule[] = [

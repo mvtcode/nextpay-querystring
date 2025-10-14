@@ -185,11 +185,19 @@ console.log('MySQL:', mysqlResult);
 - `IN` - In array
 - `NIN` - Not in array
 - `RANGE` - Between range
+- `NBETWEEN` - Not between range
 
 #### String Operators
 - `like%` - Starts with
 - `like` - Contains
 - `%like` - Ends with
+- `nlike` - Not contains
+- `nlike%` - Not starts with
+- `%nlike` - Not ends with
+
+#### NULL Operators
+- `is_null` - Is null
+- `is_not_null` - Is not null
 
 #### Logical Operators
 - `AND` - Logical AND
@@ -206,6 +214,44 @@ const complexQuery = `
   {isPrivate} == true AND 
   {dueDate} == #2025-08-25# AND
   {description} like '''important'''
+`;
+```
+
+### Ví dụ với Negative Operators
+
+```typescript
+// String negative operators
+const negativeStringQuery = `
+  {title} nlike '''admin''' AND 
+  {description} nlike% '''draft''' AND 
+  {filename} %nlike '''.tmp'''
+`;
+
+// Range negative operator
+const negativeRangeQuery = `
+  {priority} nbetween [1, 5] AND 
+  {createdAt} nbetween [#2024-01-01#, #2024-12-31#]
+`;
+
+// Complex negative query
+const complexNegativeQuery = `
+  {title} nlike '''admin''' AND 
+  {status} nbetween ['''DELETED''', '''ARCHIVED'''] AND 
+  ({priority} >= 3 OR {category} == '''VIP''')
+`;
+
+// NULL operators
+const nullQuery = `
+  {title} is_not_null AND 
+  {description} is_null AND 
+  {priority} >= 3
+`;
+
+// Complex query with NULL operators
+const complexNullQuery = `
+  ({title} is_null OR {description} is_not_null) AND 
+  {status} == '''ACTIVE''' AND 
+  {priority} is_not_null
 `;
 ```
 

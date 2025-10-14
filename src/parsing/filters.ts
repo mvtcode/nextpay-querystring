@@ -9,8 +9,13 @@ import {
   PrefixLikeFilter,
   MiddleLikeFilter,
   SuffixLikeFilter,
+  NLikeFilter,
+  NPrefixLikeFilter,
+  NSuffixLikeFilter,
+  IsNullFilter,
+  IsNotNullFilter,
 } from './compareFilters';
-import { InFilter, NinFilter, RangeFilter } from './arrayFilters';
+import { InFilter, NinFilter, RangeFilter, NRangeFilter } from './arrayFilters';
 import { Token, TokenType } from '../models/tokens';
 import {
   invalidArrayFilterException,
@@ -39,6 +44,23 @@ const compareFilterFactory = (op: Token) => (variable: Token, value: Token) => {
       return new MiddleLikeFilter(variable, value);
     case TokenType.SUFFIX_LIKE:
       return new SuffixLikeFilter(variable, value);
+    case TokenType.NLIKE:
+      return new NLikeFilter(variable, value);
+    case TokenType.NLIKE_PREFIX:
+      return new NPrefixLikeFilter(variable, value);
+    case TokenType.NLIKE_SUFFIX:
+      return new NSuffixLikeFilter(variable, value);
+    default:
+      throw invalidCompareFilterException(op);
+  }
+};
+
+const nullFilterFactory = (op: Token) => (variable: Token) => {
+  switch (op.type) {
+    case TokenType.IS_NULL:
+      return new IsNullFilter(variable);
+    case TokenType.IS_NOT_NULL:
+      return new IsNotNullFilter(variable);
     default:
       throw invalidCompareFilterException(op);
   }
@@ -53,9 +75,11 @@ const arrayFilterFactory =
         return new NinFilter(variable, values);
       case TokenType.RANGE:
         return new RangeFilter(variable, values);
+      case TokenType.NBETWEEN:
+        return new NRangeFilter(variable, values);
       default:
         throw invalidArrayFilterException(op);
     }
   };
 
-export { FmFilter, compareFilterFactory, arrayFilterFactory };
+export { FmFilter, compareFilterFactory, arrayFilterFactory, nullFilterFactory };

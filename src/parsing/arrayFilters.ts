@@ -174,4 +174,46 @@ class RangeFilter extends Filter {
   }
 }
 
-export { InFilter, NinFilter, RangeFilter };
+class NRangeFilter extends Filter {
+  supportedTypes: DataType[] = [
+    DataType.STRING,
+    DataType.DATE,
+    DataType.INTEGER,
+    DataType.DOUBLE,
+  ];
+
+  variable: Token;
+
+  values: Token[];
+
+  constructor(variable: Token, values: Token[]) {
+    super();
+    this.variable = variable;
+    this.values = values;
+  }
+
+  validate(fdCon: FieldDescriptionContainer): ValidationResult {
+    return arrayFilterValidation('NRangeFilter')(
+      fdCon,
+      this.supportedTypes,
+      this.variable,
+      this.values,
+    );
+  }
+
+  toMongoCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = formattedFieldName(fd.mapTo);
+    const values = this.values.map(v => stringToData(fd.dataType)(v));
+    return `{${field}: {"$not": {"$range": [${values}]}}}`;
+  }
+
+  toMySqlCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = fd.mapTo;
+    const values = this.values.map(v => stringToData(fd.dataType)(v));
+    return `${field} NOT BETWEEN ${values[0]} AND ${values[1]}`;
+  }
+}
+
+export { InFilter, NinFilter, RangeFilter, NRangeFilter };

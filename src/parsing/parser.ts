@@ -10,7 +10,7 @@ import {
   notCorrectPiecesException,
   outOfRangeException,
 } from '../utils/exceptions';
-import { arrayFilterFactory, compareFilterFactory, FmFilter } from './filters';
+import { arrayFilterFactory, compareFilterFactory, nullFilterFactory, FmFilter } from './filters';
 
 // token-types order:
 // OR: 8
@@ -30,6 +30,7 @@ const precedenceRules: [TokenType, number][] = [
   [TokenType.IN, 5],
   [TokenType.NIN, 5],
   [TokenType.RANGE, 5],
+  [TokenType.NBETWEEN, 5],
   [TokenType.DOUBLE_EQUALS, 4],
   [TokenType.BANG_EQUAL, 4],
   [TokenType.LESS, 4],
@@ -39,6 +40,11 @@ const precedenceRules: [TokenType, number][] = [
   [TokenType.PREFIX_LIKE, 4],
   [TokenType.MIDDLE_LIKE, 4],
   [TokenType.SUFFIX_LIKE, 4],
+  [TokenType.NLIKE, 4],
+  [TokenType.NLIKE_PREFIX, 4],
+  [TokenType.NLIKE_SUFFIX, 4],
+  [TokenType.IS_NULL, 3],
+  [TokenType.IS_NOT_NULL, 3],
   [TokenType.NOT, 2],
 ];
 
@@ -156,6 +162,21 @@ const arrayFilter = (
   return arrayFilterFactory(tokens[leftId + 1]!)(tokens[leftId]!, values);
 };
 
+const nullFilter = (
+  tokens: Token[],
+  leftId: number,
+  rightId: number,
+): TreeNode => {
+  if (rightId - leftId !== 2 || tokens[leftId]?.type !== TokenType.VARIABLE) {
+    throw notCorrectPiecesException(
+      parseFuncPath,
+      leftId,
+      rightId,
+    )(3);
+  }
+  return nullFilterFactory(tokens[leftId + 1]!)(tokens[leftId]!);
+};
+
 const precedenceOf = (type: TokenType) => {
   const rule = precedenceRules.find(e => e[0] === type);
   if (!rule) {
@@ -186,7 +207,7 @@ const buildAST = (
     if (tokens[i]?.type === TokenType.LEFT_PAREN) {
       i = getRightParentAt(tokens, i, rightId, []);
     } else {
-      maxPrecedence = Math.max(maxPrecedence, precedenceOf(tokens[i]?.type!));
+      maxPrecedence = Math.max(maxPrecedence, precedenceOf(tokens[i]?.type || TokenType.VARIABLE));
     }
   }
 
@@ -201,6 +222,8 @@ const buildAST = (
       return arrayFilter(tokens, leftId, rightId);
     case 4:
       return compareFilter(tokens, leftId, rightId);
+    case 3:
+      return nullFilter(tokens, leftId, rightId);
     case 2:
       return not(tokens, leftId, rightId);
     default:

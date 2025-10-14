@@ -405,6 +405,203 @@ class SuffixLikeFilter extends Filter {
   }
 }
 
+class NLikeFilter extends Filter {
+  supportedTypes: DataType[] = [DataType.STRING];
+
+  variable: Token;
+
+  value: Token;
+
+  constructor(variable: Token, value: Token) {
+    super();
+    this.variable = variable;
+    this.value = value;
+  }
+
+  validate(fdCon: FieldDescriptionContainer): ValidationResult {
+    return compareFilterValidation('NLikeFilter')(
+      fdCon,
+      this.supportedTypes,
+      this.variable,
+      this.value,
+    );
+  }
+
+  toMongoCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = formattedFieldName(fd.mapTo);
+    const value = stringForLikeOperators(this.value, 'MIDDLE');
+    return `{${field}: {"$not": {"$regex": ${value}, "$options": "i"}}}`;
+  }
+
+  toMySqlCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = fd.mapTo;
+    const value = stringToData(fd.dataType)(this.value);
+    return `${field} NOT LIKE %${value}%`;
+  }
+}
+
+class NPrefixLikeFilter extends Filter {
+  supportedTypes: DataType[] = [DataType.STRING];
+
+  variable: Token;
+
+  value: Token;
+
+  constructor(variable: Token, value: Token) {
+    super();
+    this.variable = variable;
+    this.value = value;
+  }
+
+  validate(fdCon: FieldDescriptionContainer): ValidationResult {
+    return compareFilterValidation('NPrefixLikeFilter')(
+      fdCon,
+      this.supportedTypes,
+      this.variable,
+      this.value,
+    );
+  }
+
+  toMongoCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = formattedFieldName(fd.mapTo);
+    const value = stringForLikeOperators(this.value, 'PREFIX');
+    return `{${field}: {"$not": {"$regex": ${value}, "$options": "i"}}}`;
+  }
+
+  toMySqlCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = fd.mapTo;
+    const value = stringToData(fd.dataType)(this.value);
+    return `${field} NOT LIKE ${value}%`;
+  }
+}
+
+class NSuffixLikeFilter extends Filter {
+  supportedTypes: DataType[] = [DataType.STRING];
+
+  variable: Token;
+
+  value: Token;
+
+  constructor(variable: Token, value: Token) {
+    super();
+    this.variable = variable;
+    this.value = value;
+  }
+
+  validate(fdCon: FieldDescriptionContainer): ValidationResult {
+    return compareFilterValidation('NSuffixLikeFilter')(
+      fdCon,
+      this.supportedTypes,
+      this.variable,
+      this.value,
+    );
+  }
+
+  toMongoCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = formattedFieldName(fd.mapTo);
+    const value = stringForLikeOperators(this.value, 'SUFFIX');
+    return `{${field}: {"$not": {"$regex": ${value}, "$options": "i"}}}`;
+  }
+
+  toMySqlCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = fd.mapTo;
+    const value = stringToData(fd.dataType)(this.value);
+    return `${field} NOT LIKE %${value}`;
+  }
+}
+
+class IsNullFilter extends Filter {
+  supportedTypes: DataType[] = [
+    DataType.STRING,
+    DataType.DATE,
+    DataType.INTEGER,
+    DataType.DOUBLE,
+    DataType.BOOLEAN,
+  ];
+
+  variable: Token;
+
+  constructor(variable: Token) {
+    super();
+    this.variable = variable;
+  }
+
+  validate(fdCon: FieldDescriptionContainer): ValidationResult {
+    try {
+      const type = fdCon.getFieldDescription(this.variable)!.dataType;
+      if (!this.supportedTypes.includes(type)) {
+        throw dataTypeNotSupportedException(type);
+      }
+      fdCon.incOccurrence(this.variable);
+      return new ValidationResult(true, undefined);
+    } catch (err: any) {
+      const exception = new CustomException(`IsNullFilter: ${err.message}`);
+      return new ValidationResult(false, exception);
+    }
+  }
+
+  toMongoCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = formattedFieldName(fd.mapTo);
+    return `{${field}: null}`;
+  }
+
+  toMySqlCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = fd.mapTo;
+    return `${field} IS NULL`;
+  }
+}
+
+class IsNotNullFilter extends Filter {
+  supportedTypes: DataType[] = [
+    DataType.STRING,
+    DataType.DATE,
+    DataType.INTEGER,
+    DataType.DOUBLE,
+    DataType.BOOLEAN,
+  ];
+
+  variable: Token;
+
+  constructor(variable: Token) {
+    super();
+    this.variable = variable;
+  }
+
+  validate(fdCon: FieldDescriptionContainer): ValidationResult {
+    try {
+      const type = fdCon.getFieldDescription(this.variable)!.dataType;
+      if (!this.supportedTypes.includes(type)) {
+        throw dataTypeNotSupportedException(type);
+      }
+      fdCon.incOccurrence(this.variable);
+      return new ValidationResult(true, undefined);
+    } catch (err: any) {
+      const exception = new CustomException(`IsNotNullFilter: ${err.message}`);
+      return new ValidationResult(false, exception);
+    }
+  }
+
+  toMongoCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = formattedFieldName(fd.mapTo);
+    return `{${field}: {"$ne": null}}`;
+  }
+
+  toMySqlCriteria(fdCon: FieldDescriptionContainer): string {
+    const fd = fdCon.getFieldDescription(this.variable)!;
+    const field = fd.mapTo;
+    return `${field} IS NOT NULL`;
+  }
+}
+
 export {
   EqFilter,
   NeFilter,
@@ -415,4 +612,9 @@ export {
   PrefixLikeFilter,
   MiddleLikeFilter,
   SuffixLikeFilter,
+  NLikeFilter,
+  NPrefixLikeFilter,
+  NSuffixLikeFilter,
+  IsNullFilter,
+  IsNotNullFilter,
 };

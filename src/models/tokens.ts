@@ -37,4 +37,10 @@ export enum TokenType {
   PREFIX_LIKE,
   MIDDLE_LIKE,
   SUFFIX_LIKE,
+  NLIKE,
+  NLIKE_PREFIX,
+  NLIKE_SUFFIX,
+  NBETWEEN,
+  IS_NULL,
+  IS_NOT_NULL,
 }

@@ -287,4 +287,256 @@ describe('Integration Tests', () => {
     //   expect(typeof mysqlResult).toBe('string');
     // });
   });
+
+  describe('Negative Operators Tests', () => {
+    describe('NLIKE operators', () => {
+      it('should handle NLIKE (not contains) operator', () => {
+        const queryString = "{title} nlike '''admin'''";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          title: { $not: { $regex: "admin", $options: "i" } }
+        });
+        expect(mysqlResult).toBe('title NOT LIKE %"admin"%');
+      });
+
+      it('should handle NLIKE% (not starts with) operator', () => {
+        const queryString = "{title} nlike% '''admin'''";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          title: { $not: { $regex: "^admin", $options: "i" } }
+        });
+        expect(mysqlResult).toBe('title NOT LIKE "admin"%');
+      });
+
+      it('should handle %NLIKE (not ends with) operator', () => {
+        const queryString = "{title} %nlike '''admin'''";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          title: { $not: { $regex: "admin$", $options: "i" } }
+        });
+        expect(mysqlResult).toBe('title NOT LIKE %"admin"');
+      });
+    });
+
+    describe('NBETWEEN operator', () => {
+      it('should handle NBETWEEN (not between) operator for numbers', () => {
+        const queryString = "{priority} nbetween [1, 5]";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          priority: { $not: { $range: [1, 5] } }
+        });
+        expect(mysqlResult).toBe('priority NOT BETWEEN 1 AND 5');
+      });
+
+      it('should handle NBETWEEN (not between) operator for dates', () => {
+        const queryString = "{createdAt} nbetween [#2024-01-01#, #2024-12-31#]";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          createdAt: { $not: { $range: [1704067200000, 1735603200000] } }
+        });
+        expect(mysqlResult).toBe('createdAt NOT BETWEEN 1704067200000 AND 1735603200000');
+      });
+    });
+
+    describe('Complex queries with negative operators', () => {
+      it('should handle complex query with multiple negative operators', () => {
+        const queryString = "{title} nlike '''admin''' AND {status} nbetween ['''DELETED''', '''ARCHIVED'''] AND {priority} >= 3";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          $and: [
+            { title: { $not: { $regex: "admin", $options: "i" } } },
+            { status: { $not: { $range: ["DELETED", "ARCHIVED"] } } },
+            { priority: { $gte: 3 } }
+          ]
+        });
+        expect(mysqlResult).toBe('(title NOT LIKE %"admin"%) AND (status NOT BETWEEN "DELETED" AND "ARCHIVED") AND (priority >= 3)');
+      });
+
+      it('should handle grouping with negative operators', () => {
+        const queryString = "({title} nlike '''admin''' OR {title} nlike '''test''') AND {status} == '''ACTIVE'''";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          $and: [
+            {
+              $or: [
+                { title: { $not: { $regex: "admin", $options: "i" } } },
+                { title: { $not: { $regex: "test", $options: "i" } } }
+              ]
+            },
+            { status: "ACTIVE" }
+          ]
+        });
+        expect(mysqlResult).toBe('((title NOT LIKE %"admin"%) OR (title NOT LIKE %"test"%)) AND (status = "ACTIVE")');
+      });
+    });
+  });
+
+  describe('NULL Operators Tests', () => {
+    describe('IS NULL operator', () => {
+      it('should handle IS NULL operator for string field', () => {
+        const queryString = "{title} is_null";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          title: null
+        });
+        expect(mysqlResult).toBe('title IS NULL');
+      });
+
+      it('should handle IS NULL operator for date field', () => {
+        const queryString = "{createdAt} is_null";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          createdAt: null
+        });
+        expect(mysqlResult).toBe('createdAt IS NULL');
+      });
+
+      it('should handle IS NULL operator for numeric field', () => {
+        const queryString = "{priority} is_null";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          priority: null
+        });
+        expect(mysqlResult).toBe('priority IS NULL');
+      });
+    });
+
+    describe('IS NOT NULL operator', () => {
+      it('should handle IS NOT NULL operator for string field', () => {
+        const queryString = "{title} is_not_null";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          title: { $ne: null }
+        });
+        expect(mysqlResult).toBe('title IS NOT NULL');
+      });
+
+      it('should handle IS NOT NULL operator for date field', () => {
+        const queryString = "{createdAt} is_not_null";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          createdAt: { $ne: null }
+        });
+        expect(mysqlResult).toBe('createdAt IS NOT NULL');
+      });
+
+      it('should handle IS NOT NULL operator for boolean field', () => {
+        const queryString = "{isActive} is_not_null";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          isActive: { $ne: null }
+        });
+        expect(mysqlResult).toBe('isActive IS NOT NULL');
+      });
+    });
+
+    describe('Complex queries with NULL operators', () => {
+      it('should handle complex query with NULL operators', () => {
+        const queryString = "{title} is_not_null AND {description} is_null AND {priority} >= 3";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          $and: [
+            { title: { $ne: null } },
+            { description: null },
+            { priority: { $gte: 3 } }
+          ]
+        });
+        expect(mysqlResult).toBe('(title IS NOT NULL) AND (description IS NULL) AND (priority >= 3)');
+      });
+
+      it('should handle grouping with NULL operators', () => {
+        const queryString = "({title} is_null OR {description} is_not_null) AND {status} == '''ACTIVE'''";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          $and: [
+            {
+              $or: [
+                { title: null },
+                { description: { $ne: null } }
+              ]
+            },
+            { status: "ACTIVE" }
+          ]
+        });
+        expect(mysqlResult).toBe('((title IS NULL) OR (description IS NOT NULL)) AND (status = "ACTIVE")');
+      });
+
+      it('should handle mixed NULL and other operators', () => {
+        const queryString = "{title} is_not_null AND {status} IN ['''ACTIVE''', '''PENDING'''] AND {priority} is_null";
+        
+        const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+        const mongoParsed = JSON.parse(mongoResult);
+        const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+        
+        expect(mongoParsed).toEqual({
+          $and: [
+            { title: { $ne: null } },
+            { status: { $in: ["ACTIVE", "PENDING"] } },
+            { priority: null }
+          ]
+        });
+        expect(mysqlResult).toBe('(title IS NOT NULL) AND (status IN ("ACTIVE", "PENDING")) AND (priority IS NULL)');
+      });
+    });
+  });
 });
