@@ -1,6 +1,6 @@
 {
   "name": "nextpay-querystring",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Thư viện QueryString của NextPay - Chuyển đổi QueryString thành điều kiện select cho MongoDB và MySQL với kiểm soát bảo mật",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
