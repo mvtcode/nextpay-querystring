@@ -84,7 +84,7 @@ describe('Tokenizer', () => {
     });
 
     it('should tokenize array operators', () => {
-      const tokens = tokenize('in nin range');
+      const tokens = tokenize('in nin between');
       expect(tokens).toHaveLength(3);
       expect(tokens[0]?.type).toBe(TokenType.IN);
       expect(tokens[1]?.type).toBe(TokenType.NIN);

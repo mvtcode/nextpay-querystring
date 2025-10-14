@@ -184,7 +184,7 @@ console.log('MySQL:', mysqlResult);
 #### Array Operators
 - `IN` - In array
 - `NIN` - Not in array
-- `RANGE` - Between range
+- `BETWEEN` - Between range
 - `NBETWEEN` - Not between range
 
 #### String Operators
@@ -252,6 +252,13 @@ const complexNullQuery = `
   ({title} is_null OR {description} is_not_null) AND 
   {status} == '''ACTIVE''' AND 
   {priority} is_not_null
+`;
+
+// BETWEEN operator examples
+const betweenQuery = `
+  {priority} between [1, 5] AND 
+  {createdAt} between [#2024-01-01#, #2024-12-31#] AND 
+  {status} between ['''ACTIVE''', '''PENDING''']
 `;
 ```
 

@@ -33,7 +33,7 @@ const operatorRules: MappingRule[] = [
 
   { lexeme: 'in', type: TokenType.IN },
   { lexeme: 'nin', type: TokenType.NIN },
-  { lexeme: 'range', type: TokenType.RANGE },
+  { lexeme: 'between', type: TokenType.RANGE },
   { lexeme: 'like%', type: TokenType.PREFIX_LIKE },
   { lexeme: 'like', type: TokenType.MIDDLE_LIKE },
   { lexeme: '%like', type: TokenType.SUFFIX_LIKE },

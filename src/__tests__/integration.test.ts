@@ -285,7 +285,48 @@ describe('Integration Tests', () => {
     //   expect(mongoParsed).toBeDefined();
     //   expect(mysqlResult).toBeDefined();
     //   expect(typeof mysqlResult).toBe('string');
-    // });
+    //     });
+  });
+
+  describe('BETWEEN operator', () => {
+    it('should handle BETWEEN operator for numbers', () => {
+      const queryString = "{priority} between [1, 5]";
+      
+      const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+      const mongoParsed = JSON.parse(mongoResult);
+      const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+      
+      expect(mongoParsed).toEqual({
+        priority: { $range: [1, 5] }
+      });
+      expect(mysqlResult).toBe('priority BETWEEN 1 AND 5');
+    });
+
+    it('should handle BETWEEN operator for dates', () => {
+      const queryString = "{createdAt} between [#2024-01-01#, #2024-12-31#]";
+      
+      const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+      const mongoParsed = JSON.parse(mongoResult);
+      const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+      
+      expect(mongoParsed).toEqual({
+        createdAt: { $range: [1704067200000, 1735603200000] }
+      });
+      expect(mysqlResult).toBe('createdAt BETWEEN 1704067200000 AND 1735603200000');
+    });
+
+    it('should handle BETWEEN operator for strings', () => {
+      const queryString = "{status} between ['''ACTIVE''', '''PENDING''']";
+      
+      const mongoResult = toMongoCriteria(queryString, fieldDescriptions);
+      const mongoParsed = JSON.parse(mongoResult);
+      const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
+      
+      expect(mongoParsed).toEqual({
+        status: { $range: ["ACTIVE", "PENDING"] }
+      });
+      expect(mysqlResult).toBe('status BETWEEN "ACTIVE" AND "PENDING"');
+    });
   });
 
   describe('Negative Operators Tests', () => {
