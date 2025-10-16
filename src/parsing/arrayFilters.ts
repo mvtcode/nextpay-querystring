@@ -163,7 +163,7 @@ class RangeFilter extends Filter {
     const fd = fdCon.getFieldDescription(this.variable)!;
     const field = formattedFieldName(fd.mapTo);
     const values = this.values.map(v => stringToData(fd.dataType)(v));
-    return `{${field}: {"$range": [${values}]}}`;
+    return `{${field}: {"$gte": ${values[0]}, "$lte": ${values[1]}}}`;
   }
 
   toMySqlCriteria(fdCon: FieldDescriptionContainer): string {
@@ -205,7 +205,7 @@ class NRangeFilter extends Filter {
     const fd = fdCon.getFieldDescription(this.variable)!;
     const field = formattedFieldName(fd.mapTo);
     const values = this.values.map(v => stringToData(fd.dataType)(v));
-    return `{${field}: {"$not": {"$range": [${values}]}}}`;
+    return `{${field}: {"$not": {"$gte": ${values[0]}, "$lte": ${values[1]}}}}`;
   }
 
   toMySqlCriteria(fdCon: FieldDescriptionContainer): string {

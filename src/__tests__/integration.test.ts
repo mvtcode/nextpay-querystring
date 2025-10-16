@@ -297,7 +297,7 @@ describe('Integration Tests', () => {
       const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
       
       expect(mongoParsed).toEqual({
-        priority: { $range: [1, 5] }
+        priority: { $gte: 1, $lte: 5 }
       });
       expect(mysqlResult).toBe('priority BETWEEN 1 AND 5');
     });
@@ -310,7 +310,7 @@ describe('Integration Tests', () => {
       const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
       
       expect(mongoParsed).toEqual({
-        createdAt: { $range: [1704067200000, 1735603200000] }
+        createdAt: { $gte: 1704067200000, $lte: 1735603200000 }
       });
       expect(mysqlResult).toBe('createdAt BETWEEN 1704067200000 AND 1735603200000');
     });
@@ -323,7 +323,7 @@ describe('Integration Tests', () => {
       const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
       
       expect(mongoParsed).toEqual({
-        status: { $range: ["ACTIVE", "PENDING"] }
+        status: { $gte: "ACTIVE", $lte: "PENDING" }
       });
       expect(mysqlResult).toBe('status BETWEEN "ACTIVE" AND "PENDING"');
     });
@@ -380,7 +380,7 @@ describe('Integration Tests', () => {
         const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
         
         expect(mongoParsed).toEqual({
-          priority: { $not: { $range: [1, 5] } }
+          priority: { $not: { $gte: 1, $lte: 5 } }
         });
         expect(mysqlResult).toBe('priority NOT BETWEEN 1 AND 5');
       });
@@ -393,7 +393,7 @@ describe('Integration Tests', () => {
         const mysqlResult = toMySqlCriteria(queryString, fieldDescriptions);
         
         expect(mongoParsed).toEqual({
-          createdAt: { $not: { $range: [1704067200000, 1735603200000] } }
+          createdAt: { $not: { $gte: 1704067200000, $lte: 1735603200000 } }
         });
         expect(mysqlResult).toBe('createdAt NOT BETWEEN 1704067200000 AND 1735603200000');
       });
@@ -410,7 +410,7 @@ describe('Integration Tests', () => {
         expect(mongoParsed).toEqual({
           $and: [
             { title: { $not: { $regex: "admin", $options: "i" } } },
-            { status: { $not: { $range: ["DELETED", "ARCHIVED"] } } },
+            { status: { $not: { $gte: "DELETED", $lte: "ARCHIVED" } } },
             { priority: { $gte: 3 } }
           ]
         });
